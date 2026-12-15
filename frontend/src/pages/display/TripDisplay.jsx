@@ -188,9 +188,6 @@ export default function TripDisplay() {
 
   return (
     <Stage>
-      <style>{`@keyframes vrs-page { from { transform: scaleX(0) } to { transform: scaleX(1) } }
-        @keyframes vrs-glow { 0%, 100% { outline-color: transparent } 30%, 60% { outline-color: var(--color-gold) } }
-        @media (prefers-reduced-motion: reduce) { * { animation-iteration-count: 1 !important } }`}</style>
 
       {/* Header: identity on the left, clock on the right */}
       <header className="flex h-[128px] shrink-0 items-center gap-6 px-14">
@@ -494,9 +491,11 @@ function Stat({ icon: Icon, label, value, color, alert }) {
         <Icon size={22} className={color} aria-hidden="true" />{label}
       </dt>
       {/* The number rolls: the old one slides up and out, the new one comes in from below. */}
-      <dd className={`relative overflow-hidden text-[52px] leading-none font-bold tracking-tight tabular-nums ${alert ? 'text-red-600' : 'text-slate-900'}`}>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span key={value} className="block" initial={{ y: '100%', opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+      {/* Both numbers share one grid cell during the swap (not mode="popLayout": that injects a <style> tag, which
+          the CSP blocks). */}
+      <dd className={`relative grid overflow-hidden text-[52px] leading-none font-bold tracking-tight tabular-nums ${alert ? 'text-red-600' : 'text-slate-900'}`}>
+        <AnimatePresence initial={false}>
+          <motion.span key={value} className="col-start-1 row-start-1 block" initial={{ y: '100%', opacity: 0 }} animate={{ y: 0, opacity: 1 }}
             exit={{ y: '-100%', opacity: 0 }} transition={{ duration: 0.5, ease: EASE }}>{value}</motion.span>
         </AnimatePresence>
       </dd>
@@ -574,20 +573,13 @@ const GLOWS = [
   ['rgb(3 5 186 / .08)', 1000, 700, 600, 73, 'c'],
   ['rgb(255 1 3 / .05)', 800, 1400, -300, 53, 'a'],
 ]
-const GLOW_CSS = `
-  @keyframes vrs-a { to { transform: translate(260px, 160px) scale(1.15) } }
-  @keyframes vrs-b { to { transform: translate(-320px, -140px) scale(.9) } }
-  @keyframes vrs-c { to { transform: translate(-200px, -220px) scale(1.1) } }
-  @media (prefers-reduced-motion: reduce) { .vrs-glows > span { animation: none !important } }`
-
 function Stage({ children }) {
   const scale = useStageScale()
   const [dx, dy] = useDrift()
   return (
-    <div className="fixed inset-0 overflow-hidden" style={{ background: PAGE }}>
+    <div className="vrs-display fixed inset-0 overflow-hidden" style={{ background: PAGE }}>
       <div className="isolate absolute top-1/2 left-1/2 flex flex-col overflow-hidden font-['Inter',ui-sans-serif,system-ui,'Segoe_UI',sans-serif] antialiased transition-transform duration-[2000ms] ease-in-out"
         style={{ width: W, height: H, background: BACKDROP, transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${scale})` }}>
-        <style>{GLOW_CSS}</style>
         <div className="vrs-glows pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
           {GLOWS.map(([color, size, left, top, s, path]) => (
             <span key={`${left},${top}`} className="absolute rounded-full will-change-transform"

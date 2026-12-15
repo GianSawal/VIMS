@@ -76,6 +76,7 @@ MySQL-specific behavior (CHECK constraints, generated columns) was verified manu
 - Routes for unbuilt phases render `<Pending>` in `App.jsx`; replace the entry when building the phase.
 - Layout: a bare `grid` gets one shrinkable column by default (`index.css`), so `grid lg:grid-cols-3` is safe on phones. Tables go through `DataTable` (its scroll box is `relative`, which keeps `sr-only` header labels from widening the page). Tab strips use `max-w-full overflow-x-auto` with `shrink-0 whitespace-nowrap` buttons.
 - Tests: `src/test/render.jsx` (`renderApp` with a seeded `me` and query data, no network); `npm test`.
+- The production CSP has no `'unsafe-inline'` styles and no external fonts: no `<style>` tags or `style="..."` HTML strings (CSS goes in `index.css`, React `style` props are fine), no Motion `mode="popLayout"`, no CDN stylesheets.
 - Animation uses `motion` (Framer Motion, `import { motion, AnimatePresence } from 'motion/react'`). `<MotionConfig reducedMotion="user">` in `main.jsx` handles reduced motion. `Modal` keeps the native `<dialog>` open until its exit animation finishes.
 
 ## Branding

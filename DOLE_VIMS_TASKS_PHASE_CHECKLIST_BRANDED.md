@@ -585,6 +585,7 @@ Reference: `docs/SECURITY.md` (production settings, pre-release checks). Tests: 
 -   [ ] Database least-privilege account (grants written in `docs/SECURITY.md`; to be applied on the production MySQL)
 -   [x] Backup encryption/access policy where applicable (`docs/SECURITY.md`; scheduling the encrypted backup is a deployment task)
 -   [x] Dependency vulnerability review (pip-audit clean; npm audit: zod upgraded to 4.6.7, now 0)
+-   [x] VAPT with OWASP ZAP in a Docker sandbox (`vapt/run_vapt.py`: baseline, full and authenticated API scans, PDF report; 0 high). Medium findings fixed: strict CSP without `'unsafe-inline'` styles, Inter font self-hosted (no Google Fonts: SRI and cross-domain findings gone), CSP on Django's API/error responses (`config/csp.py`). "HTTP only site" is the sandbox's missing TLS; re-check HTTPS/HSTS on the live domain.
 
 **Phase gate:** Security checklist and permission tests pass before
 production deployment. — permission tests pass; not met until the Easytrip passwords are changed and the

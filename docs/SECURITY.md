@@ -37,8 +37,14 @@ Fixed by the compose file / settings:
 - **CORS:** no wildcard; the allowlist is the app's own origin (empty by default when `DEBUG=False`).
 - **Headers:** Django sends `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`,
   `Cross-Origin-Opener-Policy: same-origin` and HSTS. Nginx adds the same plus a Content-Security-Policy and
-  Permissions-Policy to the React app (`frontend/security-headers.conf`). The CSP allows scripts only from the app,
-  tiles from openstreetmap.org and the Inter font from Google Fonts; add any new external source there.
+  Permissions-Policy to the React app (`frontend/security-headers.conf`). The CSP allows scripts, styles and fonts
+  only from the app (Inter is self-hosted in `src/assets/fonts/`) and map tiles from openstreetmap.org; add any new
+  external source there. Styles have no `'unsafe-inline'`: never render a `<style>` tag or a `style="..."` string in
+  HTML (put CSS in `index.css`; React `style` props are fine), and avoid Motion's `mode="popLayout"`, which injects one.
+  Django's own responses (API, error pages) get `default-src 'none'` from `config/csp.py`; Django admin, Swagger UI
+  and `/media/` files are exempt.
+- **VAPT:** `python vapt/run_vapt.py` runs OWASP ZAP (baseline, full, authenticated API) against a Docker sandbox
+  (`vapt/docker-compose.vapt.yaml`) and writes a PDF report to `vapt/out/` (git-ignored).
 - **API docs** (`/api/docs/`, `/api/schema/`) need a login.
 
 ## Access control

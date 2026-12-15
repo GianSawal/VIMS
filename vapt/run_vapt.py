@@ -83,6 +83,21 @@ def scan():
 # ---------------------------------------------------------------- report
 RISK = {'3': 'High', '2': 'Medium', '1': 'Low', '0': 'Informational'}
 RISK_COLOR = {'3': '#b42318', '2': '#c4661f', '1': '#b8930b', '0': '#475467'}
+# Analyst review of alerts, by ZAP plugin id: (verdict, reason). 'Open' or a missing entry counts as a finding.
+NOTES = {
+    '40018': ('False positive', 'Reproduced by hand: "ZAP", "ZAP AND 1=1 -- ", "ZAP AND 1=2 -- " and '
+              '"qa_sysadmin\' OR \'1\'=\'1\' -- " all return the same 400 "Invalid username or password". The '
+              'difference ZAP saw was the login rate limit (10/min per IP) answering 429 mid-scan. Login uses Django '
+              'authenticate() (ORM, parameterized queries); the code has no raw SQL besides the health check\'s SELECT 1.'),
+    '10106': ('Sandbox only', 'The sandbox has no TLS proxy. Production serves HTTPS only (SECURE_SSL_REDIRECT, HSTS '
+              'via Coolify\'s proxy); re-check on the live domain.'),
+    '10035': ('Sandbox only', 'HSTS is sent only over HTTPS (SECURE_HSTS_SECONDS); the sandbox is plain HTTP.'),
+    '10010': ('Accepted', 'The cookie is csrftoken, which the React app must read to send X-CSRFToken (Django\'s '
+              'documented pattern). The session cookie is HttpOnly.'),
+    '2': ('Accepted', 'The address is a client IP recorded in an audit log entry, readable only by System '
+          'Administrator (audit.view_auditlog).'),
+}
+DISMISSED = ('False positive', 'Sandbox only', 'Accepted')
 
 
 def findings():
@@ -143,6 +158,10 @@ def report():
     counts = defaultdict(int)
     for a in alerts:
         counts[a['riskcode']] += 1
+    open_counts = defaultdict(int)
+    for a in alerts:
+        if NOTES.get(a['pluginid'], ('Open',))[0] not in DISMISSED:
+            open_counts[a['riskcode']] += 1
     version = ran[0][1].get('@version', '')
     generated = datetime.now().strftime('%d %B %Y, %H:%M')
 
@@ -158,8 +177,11 @@ def report():
           Paragraph('1. Executive summary', h2),
           Paragraph(f'OWASP ZAP ran {len(ran)} scans against a sandbox copy of DOLE VRS built from the current source. '
                     f'They raised <b>{len(alerts)}</b> distinct alert types. '
-                    'Each type is listed once below, however many URLs it was found on.', body), Spacer(1, 6),
-          table([hdr('Risk', 'Alert types')] + [[RISK[r], counts.get(r, 0)] for r in '3210'], [60 * mm, 40 * mm]),
+                    'Each type is listed once below, however many URLs it was found on. "Open after review" leaves '
+                    'out alerts the analyst verified as false positives, sandbox-only or accepted by design '
+                    '(reasons in each finding).', body), Spacer(1, 6),
+          table([hdr('Risk', 'Alert types', 'Open after review')] +
+                [[RISK[r], counts.get(r, 0), open_counts.get(r, 0)] for r in '3210'], [50 * mm, 35 * mm, 40 * mm]),
           Spacer(1, 10), Paragraph('2. Scope and method', h2),
           Paragraph('<b>Target:</b> the React web app served by nginx (<i>http://web/</i>) and the Django REST API '
                     '(<i>/api/</i>) behind it, on an isolated Docker network. The production Dockerfiles were used '
@@ -186,7 +208,8 @@ def report():
                     body),
           PageBreak(), Paragraph('3. Findings overview', h2)]
     s.append(table([hdr('#', 'Alert', 'Risk', 'Confidence', 'URLs', 'CWE', 'Scans')] +
-                   [[i, escape(a['name']),
+                   [[i, escape(a['name']) + (f'<br/><font color="#027a48"><i>{NOTES[a["pluginid"]][0]}</i></font>'
+                                             if a['pluginid'] in NOTES else ''),
                      Paragraph(f'<font color="{RISK_COLOR[a["riskcode"]]}"><b>{RISK[a["riskcode"]]}</b></font>', cell),
                      a['confidence'] if 'confidence' in a else a.get('riskdesc', '').split('(')[-1].rstrip(')'),
                      len(a['instances']), a.get('cweid', ''), ', '.join(sorted(a['scans']))]
@@ -200,7 +223,12 @@ def report():
                 Paragraph(f'<b>Plugin</b> {a["pluginid"]} &nbsp; <b>CWE</b> {a.get("cweid", "-")} &nbsp; '
                           f'<b>WASC</b> {a.get("wascid", "-")} &nbsp; <b>Risk</b> {escape(a.get("riskdesc", risk))} '
                           f'&nbsp; <b>Found by</b> {", ".join(sorted(a["scans"]))}', small)]
-        part = [KeepTogether(head), Spacer(1, 3),
+        part = [KeepTogether(head), Spacer(1, 3)]
+        if a['pluginid'] in NOTES:
+            verdict, why = NOTES[a['pluginid']]
+            part += [table([hdr(f'Analyst review: {verdict}'), [escape(why)]], [174 * mm], header_bg=colors.HexColor('#027a48')),
+                     Spacer(1, 4)]
+        part += [
                 Paragraph('<b>Description</b>', body), Paragraph(text(a.get('desc')), body),
                 Paragraph('<b>Recommendation</b>', body), Paragraph(text(a.get('solution')) or '-', body)]
         if a.get('otherinfo'):
@@ -225,7 +253,7 @@ def report():
         canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f'Page {doc.page}')
         canvas.restoreState()
 
-    pdf = OUT / 'VRS-VAPT-Report.pdf'
+    pdf = OUT / f'VRS-VAPT-Report-{datetime.now():%Y%m%d-%H%M}.pdf'   # dated: an open PDF viewer locks the old file on Windows
     SimpleDocTemplate(str(pdf), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm,
                       bottomMargin=18 * mm, title='DOLE VRS VAPT Report', author='DOLE VRS').build(
         s, onFirstPage=footer, onLaterPages=footer)

@@ -1,6 +1,6 @@
 # VAPT sandbox: the production images on an isolated network with a throwaway SQLite database and demo data.
 # Plain HTTP (no TLS proxy), so secure cookies and the HTTPS redirect are off; everything else is production config.
-# Run: python vapt/run_vapt.py   (builds, seeds, scans with OWASP ZAP, writes vapt/out/VRS-VAPT-Report.pdf)
+# Run: python vapt/run_vapt.py   (builds, seeds, scans with OWASP ZAP, writes vapt/out/VRS-VAPT-Report-<date>.pdf)
 name: vrs-vapt
 services:
   backend:

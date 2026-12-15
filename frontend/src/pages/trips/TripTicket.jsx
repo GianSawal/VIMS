@@ -22,8 +22,7 @@ export default function TripTicket() {
     </div>
   )
   return (
-    <div className="mx-auto max-w-[210mm] bg-white p-6 text-ink print:max-w-none print:p-0">
-      <style>{'@page { size: A4 portrait; margin: 14mm } @media print { body { background: white } }'}</style>
+    <div className="print-a4-portrait mx-auto max-w-[210mm] bg-white p-6 text-ink print:max-w-none print:p-0">
       <div className="mb-4 flex gap-2 print:hidden">
         <Button onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print</Button>
         <Button variant="secondary" onClick={() => window.history.back()}>Back</Button>

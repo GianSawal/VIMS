@@ -318,8 +318,7 @@ export function ReportPrint() {
   if (!data) return <p className="p-8 text-slate-500">Preparing report…</p>
   const generated = dayTime.format(new Date(data.generated_at))
   return (
-    <div className="mx-auto max-w-[297mm] bg-white p-6 text-ink print:max-w-none print:p-0">
-      <style>{'@page { size: A4 landscape; margin: 12mm } @media print { body { background: white } }'}</style>
+    <div className="print-a4-landscape mx-auto max-w-[297mm] bg-white p-6 text-ink print:max-w-none print:p-0">
       <div className="mb-4 flex gap-2 print:hidden">
         <Button onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print</Button>
         <Button variant="secondary" onClick={() => window.close()}>Close</Button>
