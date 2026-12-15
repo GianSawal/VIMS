@@ -28,3 +28,6 @@ backend/import_runs/
 # QA demo environment (seed_demo)
 backend/qa-accounts.txt
 backend/qa_media/
+
+# VAPT sandbox scan output (endpoint map, evidence)
+vapt/out/

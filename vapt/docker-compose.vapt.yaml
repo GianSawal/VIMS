@@ -1,0 +1,38 @@
+# VAPT sandbox: the production images on an isolated network with a throwaway SQLite database and demo data.
+# Plain HTTP (no TLS proxy), so secure cookies and the HTTPS redirect are off; everything else is production config.
+# Run: python vapt/run_vapt.py   (builds, seeds, scans with OWASP ZAP, writes vapt/out/VRS-VAPT-Report.pdf)
+name: vrs-vapt
+services:
+  backend:
+    build: ../backend
+    environment:
+      SECRET_KEY: vapt-sandbox-only-0f6c1d2e9b8a7f5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b9a8
+      DATABASE_URL: sqlite:////tmp/vapt.sqlite3   # ponytail: ephemeral, recreated with the container
+      DEBUG: "False"
+      ALLOWED_HOSTS: web,localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: http://web,http://localhost:8089
+      CORS_ALLOWED_ORIGINS: http://web,http://localhost:8089
+      FRONTEND_URL: http://localhost:8089
+      SECURE_SSL_REDIRECT: "False"
+      SECURE_COOKIES: "False"
+      MEDIA_ROOT: /app/media
+      MEDIA_ACCEL_REDIRECT: /protected-media/
+      CACHE_URL: locmemcache://
+      GUNICORN_WORKERS: "1"   # one worker: locmem rate-limit counters stay consistent
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo --scale 3 --accounts-file /tmp/qa-accounts.txt; python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 1 --timeout 120"]
+    volumes: [static:/app/staticfiles, media:/app/media]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/health/', headers={'Host': 'localhost'}), timeout=5)"]
+      interval: 10s
+      retries: 30
+      start_period: 30s
+
+  web:
+    build: ../frontend
+    depends_on: {backend: {condition: service_healthy}}
+    volumes: [media:/srv/media:ro, static:/srv/static:ro]
+    ports: ["127.0.0.1:8089:80"]   # host-only, for manual checks
+
+volumes:
+  static:
+  media:
