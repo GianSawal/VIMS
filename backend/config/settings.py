@@ -161,7 +161,9 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     # login: per client IP; login_user: per username tried, so spreading guesses over many IPs doesn't help;
     # password: change-password attempts per user; export: report / workbook downloads per user.
-    'DEFAULT_THROTTLE_RATES': {'login': '10/min', 'login_user': '20/hour', 'password': '10/hour',
+    # The login rates can be raised by env only for the VAPT sandbox (vapt/), where a 429 mid-scan skews ZAP's checks.
+    'DEFAULT_THROTTLE_RATES': {'login': env('THROTTLE_LOGIN', default='10/min'),
+                               'login_user': env('THROTTLE_LOGIN_USER', default='20/hour'), 'password': '10/hour',
                                'export': '30/min', 'display': '120/min', 'maps': '120/min'},
 }
 

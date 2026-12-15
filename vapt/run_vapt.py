@@ -85,10 +85,6 @@ RISK = {'3': 'High', '2': 'Medium', '1': 'Low', '0': 'Informational'}
 RISK_COLOR = {'3': '#b42318', '2': '#c4661f', '1': '#b8930b', '0': '#475467'}
 # Analyst review of alerts, by ZAP plugin id: (verdict, reason). 'Open' or a missing entry counts as a finding.
 NOTES = {
-    '40018': ('False positive', 'Reproduced by hand: "ZAP", "ZAP AND 1=1 -- ", "ZAP AND 1=2 -- " and '
-              '"qa_sysadmin\' OR \'1\'=\'1\' -- " all return the same 400 "Invalid username or password". The '
-              'difference ZAP saw was the login rate limit (10/min per IP) answering 429 mid-scan. Login uses Django '
-              'authenticate() (ORM, parameterized queries); the code has no raw SQL besides the health check\'s SELECT 1.'),
     '10106': ('Sandbox only', 'The sandbox has no TLS proxy. Production serves HTTPS only (SECURE_SSL_REDIRECT, HSTS '
               'via Coolify\'s proxy); re-check on the live domain.'),
     '10035': ('Sandbox only', 'HSTS is sent only over HTTPS (SECURE_HSTS_SECONDS); the sandbox is plain HTTP.'),
@@ -200,7 +196,10 @@ def report():
                     'SECURE_HSTS_SECONDS and SECURE_COOKIES). Findings about these are expected in the sandbox and '
                     'should be re-checked on the HTTPS deployment. The API scan excludes logout, change-password '
                     'and purge, so ZAP keeps its session and the seed data stays in place; the automated test suite '
-                    'covers those endpoints.', body),
+                    'covers those endpoints. The login rate limits (production: 10 per minute per IP, 20 failures per '
+                    'hour per username) are raised in the sandbox: otherwise their 429 answers mid-scan make ZAP\'s '
+                    'injection checks compare a refusal with a normal answer and report false SQL injection. The '
+                    'limits themselves are covered by the unit tests.', body),
           Spacer(1, 4),
           Paragraph('<b>Limitations:</b> this is an automated dynamic scan. It does not cover business-logic abuse, '
                     'role-to-role authorization (covered by <i>config/test_security.py</i>) or infrastructure '

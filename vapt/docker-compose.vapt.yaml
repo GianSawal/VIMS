@@ -19,6 +19,10 @@ services:
       MEDIA_ACCEL_REDIRECT: /protected-media/
       CACHE_URL: locmemcache://
       GUNICORN_WORKERS: "1"   # one worker: locmem rate-limit counters stay consistent
+      # Login rate limits raised so ZAP's injection checks compare real answers, not 429s (production: 10/min, 20/hour;
+      # the limits themselves are covered by the unit tests).
+      THROTTLE_LOGIN: 100000/min
+      THROTTLE_LOGIN_USER: 100000/hour
     command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo --scale 3 --accounts-file /tmp/qa-accounts.txt; python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 1 --timeout 120"]
     volumes: [static:/app/staticfiles, media:/app/media]
     healthcheck:
